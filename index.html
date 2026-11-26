@@ -1,0 +1,571 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!--
+  OPS-06 emergency refund page. A single file, no libraries and no AmberShell servers: reads the escrow and sends
+  the emergency refund directly via the public toncenter. Scripts and styles are inline only, network - toncenter only.
+-->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src https://toncenter.com https://testnet.toncenter.com; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>AmberShell Lifeline</title>
+<style>
+:root {
+  --bg: #F5F4F0; --card: #FFFFFF; --raised: #EBE9E3; --line: rgba(0,0,0,.09);
+  --text: #111113; --muted: #5E5E66; --amber: #8F5600; --amber-bg: #FFAE00;
+  --ok: #1F7A3E; --ok-bg: rgba(31,122,62,.10); --bad: #B42318; --bad-bg: rgba(180,35,24,.08);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0A0A0B; --card: #141416; --raised: #1C1C1F; --line: rgba(255,255,255,.08);
+    --text: #F5F5F7; --muted: #9A9AA0; --amber: #FFBF33; --amber-bg: #FFAE00;
+    --ok: #4ADE80; --ok-bg: rgba(74,222,128,.10); --bad: #FF6B5E; --bad-bg: rgba(255,107,94,.10);
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--text);
+  font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+main { max-width: 640px; margin: 0 auto; padding: 24px 16px 48px; }
+h1 { font-size: 26px; line-height: 1.2; margin: 8px 0 4px; letter-spacing: -.01em; }
+h2 { font-size: 17px; margin: 0 0 10px; }
+p { margin: 0 0 10px; }
+.muted { color: var(--muted); }
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 14px; word-break: break-all; }
+.top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px; margin-top: 16px; }
+ol, ul { margin: 0; padding-left: 20px; }
+li { margin: 4px 0; }
+label { display: block; font-weight: 600; margin-bottom: 6px; }
+input[type=text] { width: 100%; padding: 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--raised);
+  color: var(--text); font: inherit; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 14px; }
+.seg { display: inline-flex; background: var(--raised); border-radius: 10px; padding: 3px; gap: 2px; }
+.seg button { border: 0; background: transparent; color: var(--muted); padding: 6px 10px; border-radius: 8px; font: inherit; font-size: 14px; cursor: pointer; }
+.seg button[aria-pressed=true] { background: var(--card); color: var(--text); }
+.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
+.btn { border: 0; border-radius: 12px; padding: 12px 18px; font: inherit; font-weight: 600; cursor: pointer; }
+.btn-primary { background: linear-gradient(180deg, #FFBF33, #FFAE00 60%, #F5A000); color: #1A1200; }
+.btn-secondary { background: var(--raised); color: var(--text); }
+.btn:disabled { opacity: .5; cursor: default; }
+.kv { display: grid; grid-template-columns: minmax(120px, 40%) 1fr; gap: 8px 12px; margin-top: 8px; }
+.kv dt { color: var(--muted); }
+.kv dd { margin: 0; }
+.note { border-radius: 12px; padding: 12px 14px; margin-top: 12px; }
+.note-ok { background: var(--ok-bg); color: var(--ok); }
+.note-bad { background: var(--bad-bg); color: var(--bad); }
+.note-info { background: var(--raised); }
+.hidden { display: none; }
+footer { margin-top: 24px; font-size: 13px; }
+a { color: var(--amber); }
+</style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <div class="brand"><svg aria-hidden="true" height="18" width="23" viewBox="0 0 48 38" fill="none" xmlns="http://www.w3.org/2000/svg"><path fill="#FFAE00" d="M11.0318 38C9.93643 38 9.0758 37.6895 8.44988 37.0686C7.82396 36.4477 7.511 35.7233 7.511 34.8954C7.511 34.0675 7.82396 33.3431 8.44988 32.7222C9.0758 32.1013 9.93643 31.7908 11.0318 31.7908H44.4792C45.5746 31.7908 46.4352 32.1013 47.0611 32.7222C47.687 33.3431 48 34.0675 48 34.8954C48 35.7233 47.687 36.4477 47.0611 37.0686C46.4352 37.6895 45.5746 38 44.4792 38H11.0318ZM3.52078 30.0523C2.42543 30.0523 1.56479 29.7418 0.938875 29.1209C0.312958 28.5 0 27.7756 0 26.9477C0 26.1198 0.312958 25.3954 0.938875 24.7745C1.56479 24.1536 2.42543 23.8431 3.52078 23.8431H14.4352C15.5306 23.8431 16.3912 24.1536 17.0171 24.7745C17.643 25.3954 17.956 26.1198 17.956 26.9477C17.956 27.7756 17.643 28.5 17.0171 29.1209C16.3912 29.7418 15.5306 30.0523 14.4352 30.0523H3.52078ZM33.5648 30.0523C32.4694 30.0523 31.6088 29.7418 30.9829 29.1209C30.357 28.5 30.044 27.7756 30.044 26.9477C30.044 26.1198 30.357 25.3954 30.9829 24.7745C31.6088 24.1536 32.4694 23.8431 33.5648 23.8431H44.4792C45.5746 23.8431 46.4352 24.1536 47.0611 24.7745C47.687 25.3954 48 26.1198 48 26.9477C48 27.7756 47.687 28.5 47.0611 29.1209C46.4352 29.7418 45.5746 30.0523 44.4792 30.0523H33.5648ZM11.0318 22.1046C9.93643 22.1046 9.0758 21.7941 8.44988 21.1732C7.82396 20.5523 7.511 19.8279 7.511 19C7.511 18.1721 7.82396 17.4477 8.44988 16.8268C9.0758 16.2059 9.93643 15.8954 11.0318 15.8954H44.4792C45.5746 15.8954 46.4352 16.2059 47.0611 16.8268C47.687 17.4477 48 18.1721 48 19C48 19.8279 47.687 20.5523 47.0611 21.1732C46.4352 21.7941 45.5746 22.1046 44.4792 22.1046H11.0318ZM33.5648 14.1569C32.4694 14.1569 31.6088 13.8464 30.9829 13.2255C30.357 12.6046 30.044 11.8802 30.044 11.0523C30.044 10.2244 30.357 9.5 30.9829 8.87908C31.6088 8.25817 32.4694 7.94771 33.5648 7.94771H44.4792C45.5746 7.94771 46.4352 8.25817 47.0611 8.87908C47.687 9.5 48 10.2244 48 11.0523C48 11.8802 47.687 12.6046 47.0611 13.2255C46.4352 13.8464 45.5746 14.1569 44.4792 14.1569H33.5648ZM11.0318 6.20915C9.93643 6.20915 9.0758 5.89869 8.44988 5.27778C7.82396 4.65686 7.511 3.93246 7.511 3.10458C7.511 2.27669 7.82396 1.55229 8.44988 0.931373C9.0758 0.310458 9.93643 0 11.0318 0H36.9682C38.0636 0 38.9242 0.310458 39.5501 0.931373C40.176 1.55229 40.489 2.27669 40.489 3.10458C40.489 3.93246 40.176 4.65686 39.5501 5.27778C38.9242 5.89869 38.0636 6.20915 36.9682 6.20915H11.0318Z"/></svg><span>AmberShell</span></div>
+    <div class="seg" role="group" aria-label="Language">
+      <button type="button" data-lang="ru">RU</button><button type="button" data-lang="en">EN</button>
+    </div>
+  </div>
+
+  <h1 data-t="title"></h1>
+  <p class="muted" data-t="lead"></p>
+
+  <section class="card">
+    <h2 data-t="howTitle"></h2>
+    <ol>
+      <li data-t="how1"></li><li data-t="how2"></li><li data-t="how3"></li><li data-t="how4"></li>
+    </ol>
+  </section>
+
+  <section class="card">
+    <label for="address" data-t="addressLabel"></label>
+    <input id="address" type="text" autocomplete="off" spellcheck="false" placeholder="EQ… / 0:…">
+    <p class="muted" style="margin-top:8px" data-t="addressHint"></p>
+    <div class="row">
+      <div class="seg" role="group" aria-label="Network">
+        <button type="button" data-net="mainnet">Mainnet</button><button type="button" data-net="testnet">Testnet</button>
+      </div>
+      <button type="button" class="btn btn-secondary" id="check" data-t="check"></button>
+    </div>
+    <div id="error" class="note note-bad hidden" role="alert"></div>
+  </section>
+
+  <section class="card hidden" id="result" aria-live="polite">
+    <h2 data-t="escrowTitle"></h2>
+    <dl class="kv">
+      <dt data-t="kState"></dt><dd id="vState"></dd>
+      <dt data-t="kAmount"></dt><dd id="vAmount"></dd>
+      <dt data-t="kHeld"></dt><dd id="vHeld"></dd>
+      <dt data-t="kCustomer"></dt><dd id="vCustomer" class="mono"></dd>
+      <dt data-t="kEmergency"></dt><dd id="vEmergency"></dd>
+      <dt data-t="kBattery"></dt><dd id="vBattery"></dd>
+    </dl>
+    <div id="verdict" class="note hidden"></div>
+    <div class="row">
+      <button type="button" class="btn btn-primary hidden" id="refund" data-t="refund"></button>
+    </div>
+    <div id="progress" class="note note-info hidden"></div>
+  </section>
+
+  <section class="card">
+    <h2 data-t="faqTitle"></h2>
+    <ul>
+      <li data-t="faq1"></li><li data-t="faq2"></li><li data-t="faq3"></li><li data-t="faq4"></li><li data-t="faq5"></li>
+    </ul>
+  </section>
+
+  <footer class="muted" data-t="footer"></footer>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  // ---------------------------------------------------------------------------------------------------------------
+  // AmberShell escrow contract constants (amber-api/blockchain/escrow/contracts/escrow-types.tolk)
+  var OP_EMERGENCY_REFUND = 0x45530008;      // EmergencyRefund {} - an external message, opcode only
+  var STATE = ['INITIALIZING', 'AWAITING_DEPOSIT', 'FUNDED', 'RELEASED', 'REFUNDED', 'CANCELLED'];
+  var REFUNDABLE = { 1: true, 2: true, 5: true };   // awaiting deposit, funded, cancelled
+  var MIN_BATTERY = 120000000;                       // TRANSFER_VALUE 0.1 + GAS_RESERVE 0.02 TON
+  var USDT_DECIMALS = 6;
+  var API = { mainnet: 'https://toncenter.com/api/v2/', testnet: 'https://testnet.toncenter.com/api/v2/' };
+
+  // ---------------------------------------------------------------------------------------------------------------
+  // TON addresses: "0:hex" or user-friendly (36 bytes: flag, workchain, hash 32, CRC16-XMODEM)
+  function crc16(bytes) {
+    var crc = 0;
+    for (var i = 0; i < bytes.length; i++) {
+      crc ^= bytes[i] << 8;
+      for (var j = 0; j < 8; j++) crc = (crc & 0x8000) ? ((crc << 1) ^ 0x1021) & 0xffff : (crc << 1) & 0xffff;
+    }
+    return crc;
+  }
+  function b64decode(s) {
+    s = s.replace(/-/g, '+').replace(/_/g, '/');
+    while (s.length % 4) s += '=';
+    var bin = atob(s), out = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+  function b64encode(bytes, urlSafe) {
+    var s = '';
+    for (var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+    s = btoa(s);
+    return urlSafe ? s.replace(/\+/g, '-').replace(/\//g, '_') : s;
+  }
+  function hexToBytes(h) {
+    var out = new Uint8Array(h.length / 2);
+    for (var i = 0; i < out.length; i++) out[i] = parseInt(h.substr(i * 2, 2), 16);
+    return out;
+  }
+  function bytesToHex(b) {
+    var s = '';
+    for (var i = 0; i < b.length; i++) s += (b[i] < 16 ? '0' : '') + b[i].toString(16);
+    return s;
+  }
+  // -> { wc, hash (Uint8Array 32), testOnly } or an error
+  function parseAddress(text) {
+    var s = String(text || '').trim();
+    var m = /^(-?\d+):([0-9a-fA-F]{64})$/.exec(s);
+    if (m) {
+      var wc = parseInt(m[1], 10);
+      if (wc !== 0 && wc !== -1) throw new Error('bad_address');
+      return { wc: wc, hash: hexToBytes(m[2].toLowerCase()), testOnly: null };
+    }
+    if (!/^[A-Za-z0-9+/_-]{48}$/.test(s)) throw new Error('bad_address');
+    var b = b64decode(s);
+    if (b.length !== 36) throw new Error('bad_address');
+    var crc = crc16(b.subarray(0, 34));
+    if (((crc >> 8) & 0xff) !== b[34] || (crc & 0xff) !== b[35]) throw new Error('bad_address');
+    var tag = b[0];
+    var testOnly = (tag & 0x80) !== 0;
+    tag &= 0x7f;
+    if (tag !== 0x11 && tag !== 0x51) throw new Error('bad_address');
+    var wcb = b[1] > 127 ? b[1] - 256 : b[1];
+    return { wc: wcb, hash: b.slice(2, 34), testOnly: testOnly };
+  }
+  function rawAddress(a) { return a.wc + ':' + bytesToHex(a.hash); }
+  function friendlyAddress(a, bounceable, testOnly) {
+    var b = new Uint8Array(36);
+    b[0] = (bounceable ? 0x11 : 0x51) | (testOnly ? 0x80 : 0);
+    b[1] = a.wc & 0xff;
+    b.set(a.hash, 2);
+    var crc = crc16(b.subarray(0, 34));
+    b[34] = (crc >> 8) & 0xff; b[35] = crc & 0xff;
+    return b64encode(b, true);
+  }
+
+  // ---------------------------------------------------------------------------------------------------------------
+  // TON cells (the minimum this page needs): writing bits and parsing a BOC from a toncenter response
+  function BitWriter() { this.bits = []; }
+  BitWriter.prototype.uint = function (v, n) {
+    for (var i = n - 1; i >= 0; i--) this.bits.push(Math.floor(v / Math.pow(2, i)) % 2);
+    return this;
+  };
+  BitWriter.prototype.bytes = function (b) { for (var i = 0; i < b.length; i++) this.uint(b[i], 8); return this; };
+
+  // External EmergencyRefund message to the escrow address, serialized as a BOC (one cell, no refs).
+  //   ext_in_msg_info$10 src:addr_none$00 dest:addr_std$10 anycast:0 wc:int8 hash:bits256 import_fee:Grams(0000)
+  //   init:Maybe = 0, body:Either = 0 (body in the same cell), body = opcode uint32. 309 bits in total.
+  function buildEmergencyBoc(addr) {
+    var w = new BitWriter();
+    w.uint(2, 2).uint(0, 2).uint(2, 2).uint(0, 1).uint(addr.wc & 0xff, 8).bytes(addr.hash)
+     .uint(0, 4).uint(0, 1).uint(0, 1).uint(OP_EMERGENCY_REFUND, 32);
+    var nbits = w.bits.length;
+    var full = Math.floor(nbits / 8), padded = Math.ceil(nbits / 8);
+    var bits = w.bits.slice();
+    if (nbits % 8) { bits.push(1); while (bits.length % 8) bits.push(0); }   // completion tag
+    var data = new Uint8Array(padded);
+    for (var i = 0; i < padded; i++) {
+      var v = 0;
+      for (var j = 0; j < 8; j++) v = v * 2 + bits[i * 8 + j];
+      data[i] = v;
+    }
+    var cell = new Uint8Array(2 + padded);
+    cell[0] = 0;                 // d1: 0 refs, ordinary cell, level 0
+    cell[1] = full + padded;     // d2: floor(b/8) + ceil(b/8)
+    cell.set(data, 2);
+    var head = [0xb5, 0xee, 0x9c, 0x72, 0x01, 0x01, 1, 1, 0, cell.length, 0];
+    // magic; flags (no index or CRC), size=1; off_bytes=1; 1 cell; 1 root; 0 absent; size; root No. 0
+    var boc = new Uint8Array(head.length + cell.length);
+    boc.set(head, 0); boc.set(cell, head.length);
+    return b64encode(boc, false);
+  }
+
+  // BOC parsing: returns the bits of the root cell (array of 0/1). Enough for an address from a get-method response.
+  function parseBocRootBits(b64) {
+    var b = b64decode(b64), p = 0;
+    function rd(n) { var v = 0; for (var i = 0; i < n; i++) v = v * 256 + b[p++]; return v; }
+    if (rd(4) !== 0xb5ee9c72) throw new Error('bad_boc');
+    var flags = rd(1), hasIdx = flags & 0x80, size = flags & 7, offBytes = rd(1);
+    var cells = rd(size), roots = rd(size); rd(size); rd(offBytes);
+    var rootIdx = rd(size);
+    for (var r = 1; r < roots; r++) rd(size);
+    if (hasIdx) p += cells * offBytes;
+    for (var c = 0; c < cells; c++) {
+      var d1 = rd(1), d2 = rd(1), refs = d1 & 7, len = Math.ceil(d2 / 2);
+      var data = b.subarray(p, p + len); p += len; p += refs * size;
+      if (c !== rootIdx) continue;
+      var bits = [];
+      for (var i = 0; i < data.length; i++) for (var j = 7; j >= 0; j--) bits.push((data[i] >> j) & 1);
+      if (d2 % 2) { while (bits.length && bits[bits.length - 1] === 0) bits.pop(); bits.pop(); }  // completion tag
+      return bits;
+    }
+    throw new Error('bad_boc');
+  }
+  // MsgAddress from bits: addr_none -> null, addr_std -> { wc, hash }
+  function addressFromBits(bits) {
+    function n(from, len) { var v = 0; for (var i = 0; i < len; i++) v = v * 2 + bits[from + i]; return v; }
+    var tag = n(0, 2);
+    if (tag === 0) return null;
+    if (tag !== 2 || bits[2] !== 0) throw new Error('bad_address_cell');
+    var wc = n(3, 8); if (wc > 127) wc -= 256;
+    var hash = new Uint8Array(32);
+    for (var i = 0; i < 32; i++) hash[i] = n(11 + i * 8, 8);
+    return { wc: wc, hash: hash };
+  }
+
+  // toncenter v2 stack: ["num","0x..."] or ["cell",{bytes}] / ["slice",{bytes}] / ["null"]
+  function stackNum(e) {
+    if (!e || e[0] !== 'num') throw new Error('bad_stack');
+    var s = String(e[1]), neg = s[0] === '-';
+    if (neg) s = s.slice(1);
+    var v = BigInt(s);
+    return neg ? -v : v;
+  }
+  function stackAddress(e) {
+    if (!e || e[0] === 'null') return null;
+    if ((e[0] === 'cell' || e[0] === 'slice') && e[1] && e[1].bytes) return addressFromBits(parseBocRootBits(e[1].bytes));
+    throw new Error('bad_stack');
+  }
+  // get_escrow_data -> EscrowData fields in order (escrow-types.tolk)
+  function parseEscrowStack(stack) {
+    if (!Array.isArray(stack) || stack.length < 16) throw new Error('not_escrow');
+    return {
+      state: Number(stackNum(stack[0])),
+      failedTransfers: Number(stackNum(stack[1])),
+      emergencyAt: Number(stackNum(stack[2])),
+      amount: stackNum(stack[4]),
+      jettonWallet: stackAddress(stack[9]),
+      customer: stackAddress(stack[10]),
+    };
+  }
+  function formatUnits(v, decimals) {
+    var neg = v < 0n; if (neg) v = -v;
+    var s = v.toString().padStart(decimals + 1, '0');
+    var int = s.slice(0, s.length - decimals), frac = s.slice(s.length - decimals).replace(/0+$/, '');
+    return (neg ? '-' : '') + int + (frac ? '.' + frac : '');
+  }
+
+  var api = {
+    parseAddress: parseAddress, rawAddress: rawAddress, friendlyAddress: friendlyAddress, crc16: crc16,
+    buildEmergencyBoc: buildEmergencyBoc, parseBocRootBits: parseBocRootBits, addressFromBits: addressFromBits,
+    parseEscrowStack: parseEscrowStack, formatUnits: formatUnits, OP_EMERGENCY_REFUND: OP_EMERGENCY_REFUND,
+  };
+  if (typeof window !== 'undefined') window.Lifeline = api;
+  if (typeof module !== 'undefined') module.exports = api;
+  if (typeof document === 'undefined') return;   // Node check: only the functions above
+
+  // ---------------------------------------------------------------------------------------------------------------
+  // Texts
+  var T = {
+    ru: {
+      title: 'Аварийный возврат денег',
+      lead: 'Эта страница нужна, только если AmberShell перестал работать. Она обращается к блокчейну напрямую и возвращает деньги из смарт-контракта сделки заказчику - без AmberShell, без кошелька и без комиссии.',
+      howTitle: 'Как это работает',
+      how1: 'В каждом смарт-контракте сделки AmberShell (эскроу) записан аварийный срок. Пока он не наступил, деньгами распоряжаются правила сделки.',
+      how2: 'После аварийного срока любой человек может нажать "Вернуть деньги заказчику". Деньги уходят только на кошелёк заказчика, записанный в контракте, - никуда больше они уйти не могут.',
+      how3: 'Комиссию сети платит сам контракт из своего запаса TON. Нажимающему ничего не нужно: ни кошелька, ни денег, ни входа.',
+      how4: 'Вставьте адрес смарт-контракта сделки - он есть в карточке сделки (вкладка "Условия"), в журнале и в сообщениях бота.',
+      addressLabel: 'Адрес смарт-контракта сделки',
+      addressHint: 'Адрес начинается с EQ, kQ или 0:. Это не адрес вашего кошелька.',
+      check: 'Проверить',
+      escrowTitle: 'Смарт-контракт сделки',
+      kState: 'Состояние', kAmount: 'Сумма сделки', kHeld: 'Сейчас в контракте', kCustomer: 'Деньги вернутся на кошелёк',
+      kEmergency: 'Аварийный срок', kBattery: 'Запас TON на комиссию',
+      st: ['создаётся', 'ждёт депозит', 'деньги внесены', 'выплачено исполнителю', 'возвращено заказчику', 'отменена'],
+      refund: 'Вернуть деньги заказчику',
+      ready: 'Аварийный срок наступил - деньги можно вернуть заказчику.',
+      early: 'Аварийный срок ещё не наступил ({left}). До этого времени сделкой управляют её правила - если AmberShell работает, откройте сделку в приложении.',
+      closed: 'Сделка уже закрыта ({state}). Аварийный возврат для неё не нужен.',
+      initializing: 'Контракт ещё не готов (не узнал адрес своей USDT-ячейки) - денег в нём быть не может.',
+      noWallet: 'Контракт не знает свою USDT-ячейку - денег в нём быть не может.',
+      lowBattery: 'В контракте не хватает TON на комиссию сети (нужно не меньше 0.12 TON). Отправьте на адрес контракта 0.2 TON обычным переводом с любого кошелька и нажмите "Проверить" снова.',
+      empty: 'USDT в контракте нет - возвращать нечего. Если вы вносили депозит, проверьте адрес.',
+      sending: 'Отправляем команду в блокчейн…',
+      waiting: 'Команда принята. Ждём подтверждения блокчейна…',
+      done: 'Готово: деньги отправлены на кошелёк заказчика. Обычно они видны в кошельке через минуту.',
+      timeout: 'Подтверждения пока нет. Нажмите "Проверить" через пару минут.',
+      sendFailed: 'Блокчейн не принял команду: {reason}. Нажмите "Проверить" - возможно, состояние изменилось.',
+      errors: {
+        bad_address: 'Это не похоже на адрес TON. Скопируйте адрес смарт-контракта целиком.',
+        not_escrow: 'По этому адресу нет смарт-контракта сделки AmberShell (или выбрана не та сеть).',
+        network: 'Не удалось связаться с toncenter. Проверьте интернет и попробуйте ещё раз через минуту.',
+      },
+      left: { d: 'д', h: 'ч', m: 'мин', in: 'через ' },
+      faqTitle: 'Важно знать',
+      faq1: 'Аварийный возврат отправляет заказчику всю сумму сделки. Если исполнитель уже сдал работу, но AmberShell пропал до выплаты, - договоритесь между собой: контракт не может разделить деньги.',
+      faq2: 'Это не мошенничество и не "взлом": возможность записана в каждом контракте с момента создания сделки, её код открыт.',
+      faq3: 'Страницу можно сохранить себе и открыть с компьютера без интернета-хостинга - она работает из одного файла и обращается только к toncenter.com.',
+      faq4: 'AmberShell никогда не просит секретные слова кошелька. Эта страница их тоже не просит - и не должна.',
+      faq5: 'Если кнопка недоступна, страница объяснит почему: срок не наступил, сделка закрыта или в контракте нет денег.',
+      footer: 'AmberShell Lifeline · одна страница без серверов AmberShell · данные - публичный блокчейн TON через toncenter.com',
+    },
+    en: {
+      title: 'Emergency refund',
+      lead: 'You only need this page if AmberShell has stopped working. It talks to the blockchain directly and returns the money from the deal\'s smart contract to the customer - without AmberShell, without a wallet and without fees.',
+      howTitle: 'How it works',
+      how1: 'Every AmberShell deal smart contract (escrow) has an emergency deadline. Until then, the money follows the deal\'s rules.',
+      how2: 'After the emergency deadline anyone can press "Return the money to the customer". The money goes only to the customer\'s wallet recorded in the contract - it cannot go anywhere else.',
+      how3: 'The network fee is paid by the contract itself from its TON reserve. The person pressing the button needs nothing: no wallet, no money, no login.',
+      how4: 'Paste the deal\'s smart contract address - it is in the deal card (Terms tab), in the history and in the bot\'s messages.',
+      addressLabel: 'Deal smart contract address',
+      addressHint: 'The address starts with EQ, kQ or 0:. It is not your wallet address.',
+      check: 'Check',
+      escrowTitle: 'Deal smart contract',
+      kState: 'State', kAmount: 'Deal amount', kHeld: 'Now in the contract', kCustomer: 'Money returns to wallet',
+      kEmergency: 'Emergency deadline', kBattery: 'TON reserve for fees',
+      st: ['being created', 'awaiting deposit', 'funded', 'paid to the executor', 'returned to the customer', 'cancelled'],
+      refund: 'Return the money to the customer',
+      ready: 'The emergency deadline has passed - the money can be returned to the customer.',
+      early: 'The emergency deadline has not come yet ({left}). Until then the deal follows its rules - if AmberShell works, open the deal in the app.',
+      closed: 'The deal is already closed ({state}). No emergency refund is needed.',
+      initializing: 'The contract is not ready yet (it has not learned its USDT wallet) - it cannot hold money.',
+      noWallet: 'The contract does not know its USDT wallet - it cannot hold money.',
+      lowBattery: 'The contract lacks TON for the network fee (at least 0.12 TON is needed). Send 0.2 TON to the contract address as an ordinary transfer from any wallet and press "Check" again.',
+      empty: 'There is no USDT in the contract - nothing to return. If you made a deposit, check the address.',
+      sending: 'Sending the command to the blockchain…',
+      waiting: 'Command accepted. Waiting for the blockchain to confirm…',
+      done: 'Done: the money has been sent to the customer\'s wallet. It usually shows up in the wallet within a minute.',
+      timeout: 'No confirmation yet. Press "Check" in a couple of minutes.',
+      sendFailed: 'The blockchain did not accept the command: {reason}. Press "Check" - the state may have changed.',
+      errors: {
+        bad_address: 'This does not look like a TON address. Copy the whole smart contract address.',
+        not_escrow: 'There is no AmberShell deal smart contract at this address (or the wrong network is selected).',
+        network: 'Could not reach toncenter. Check the internet connection and try again in a minute.',
+      },
+      left: { d: 'd', h: 'h', m: 'min', in: 'in ' },
+      faqTitle: 'Good to know',
+      faq1: 'The emergency refund sends the whole deal amount to the customer. If the executor had already delivered but AmberShell vanished before the payout, settle it between yourselves: the contract cannot split the money.',
+      faq2: 'This is not fraud or a "hack": the option is written into every contract from the moment the deal is created, and its code is open.',
+      faq3: 'You can save this page and open it from your computer without any hosting - it works from a single file and only talks to toncenter.com.',
+      faq4: 'AmberShell never asks for your wallet\'s secret words. This page doesn\'t either - and must not.',
+      faq5: 'If the button is unavailable, the page explains why: the deadline has not come, the deal is closed, or there is no money in the contract.',
+      footer: 'AmberShell Lifeline · one page, no AmberShell servers · data: the public TON blockchain via toncenter.com',
+    },
+  };
+
+  var params = new URLSearchParams(location.search);
+  var lang = params.get('lang') || ((navigator.language || '').toLowerCase().indexOf('ru') === 0 ? 'ru' : 'en');
+  var net = params.get('net') === 'testnet' ? 'testnet' : 'mainnet';
+  var $ = function (id) { return document.getElementById(id); };
+  var current = null;   // { addr, data, held, battery }
+  var busy = false;
+
+  function tr(key, vars) {
+    var v = T[lang][key];
+    if (typeof v === 'string' && vars) v = v.replace(/\{(\w+)\}/g, function (_, k) { return vars[k] != null ? vars[k] : ''; });
+    return v;
+  }
+  function applyLang() {
+    document.documentElement.lang = lang;
+    document.querySelectorAll('[data-t]').forEach(function (el) { el.textContent = tr(el.getAttribute('data-t')); });
+    document.querySelectorAll('[data-lang]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-lang') === lang)); });
+    if (current) render();
+  }
+  function applyNet() {
+    document.querySelectorAll('[data-net]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-net') === net)); });
+  }
+  function show(el, on) { el.classList.toggle('hidden', !on); }
+  function note(el, kind, text) {
+    el.className = 'note note-' + kind;
+    el.textContent = text;
+    show(el, !!text);
+  }
+  function showError(code) { note($('error'), 'bad', (T[lang].errors[code]) || T[lang].errors.network); }
+
+  async function call(method, body) {
+    var r;
+    try {
+      r = await fetch(API[net] + method, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    } catch (e) { throw new Error('network'); }
+    var j = await r.json().catch(function () { return null; });
+    if (!j) throw new Error('network');
+    if (!j.ok) { var err = new Error('api'); err.detail = j.error || ('HTTP ' + r.status); throw err; }
+    return j.result;
+  }
+  async function getMethod(address, method) {
+    var res = await call('runGetMethod', { address: address, method: method, stack: [] });
+    if (res.exit_code !== 0 && res.exit_code !== 1) throw new Error('not_escrow');
+    return res.stack;
+  }
+  async function fetchBalance(address) {
+    var r = await fetch(API[net] + 'getAddressBalance?address=' + encodeURIComponent(address)).catch(function () { return null; });
+    if (!r) throw new Error('network');
+    var j = await r.json().catch(function () { return null; });
+    if (!j || !j.ok) throw new Error('network');
+    return BigInt(j.result);
+  }
+  var sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+
+  async function load(addr) {
+    var raw = rawAddress(addr);
+    var stack;
+    try { stack = await getMethod(raw, 'get_escrow_data'); }
+    catch (e) { throw new Error(e.message === 'network' ? 'network' : 'not_escrow'); }
+    var data = parseEscrowStack(stack);
+    await sleep(1100);   // public toncenter without a key - 1 request per second
+    var battery = await fetchBalance(raw);
+    var held = null;
+    if (data.jettonWallet) {
+      await sleep(1100);
+      try {
+        var jw = await getMethod(rawAddress(data.jettonWallet), 'get_wallet_data');
+        held = stackNum(jw[0]);
+      } catch (e) { held = 0n; }   // the wallet is not created yet - no money
+    }
+    return { addr: addr, data: data, held: held, battery: battery };
+  }
+
+  function leftText(sec) {
+    var L = T[lang].left;
+    var d = Math.floor(sec / 86400), h = Math.floor(sec % 86400 / 3600), m = Math.max(1, Math.floor(sec % 3600 / 60));
+    return L.in + (d ? d + ' ' + L.d + ' ' : '') + (d || h ? h + ' ' + L.h + ' ' : '') + (d ? '' : m + ' ' + L.m);
+  }
+
+  function render() {
+    var c = current, d = c.data, now = Math.floor(Date.now() / 1000);
+    var testOnly = net === 'testnet';
+    $('vState').textContent = T[lang].st[d.state] || String(d.state);
+    $('vAmount').textContent = formatUnits(d.amount, USDT_DECIMALS) + ' USDT';
+    $('vHeld').textContent = c.held == null ? '-' : formatUnits(c.held, USDT_DECIMALS) + ' USDT';
+    $('vCustomer').textContent = d.customer ? friendlyAddress(d.customer, false, testOnly) : '-';
+    $('vEmergency').textContent = new Date(d.emergencyAt * 1000).toLocaleString(lang === 'ru' ? 'ru-RU' : 'en-GB');
+    $('vBattery').textContent = formatUnits(c.battery, 9) + ' TON';
+    show($('result'), true);
+
+    var verdict = $('verdict'), canRefund = false;
+    if (!REFUNDABLE[d.state]) {
+      note(verdict, d.state === 0 ? 'info' : 'ok', d.state === 0 ? tr('initializing') : tr('closed', { state: T[lang].st[d.state] }));
+    } else if (!d.jettonWallet) {
+      note(verdict, 'info', tr('noWallet'));
+    } else if (now < d.emergencyAt) {
+      note(verdict, 'info', tr('early', { left: leftText(d.emergencyAt - now) }));
+    } else if (c.battery < BigInt(MIN_BATTERY)) {
+      note(verdict, 'bad', tr('lowBattery'));
+    } else if (c.held === 0n) {
+      // No money - a refund would only spend the contract's TON reserve (a transfer from an empty wallet fails)
+      note(verdict, 'info', tr('empty'));
+    } else {
+      note(verdict, 'ok', tr('ready'));
+      canRefund = true;
+    }
+    show($('refund'), canRefund && !busy);
+  }
+
+  async function check() {
+    if (busy) return;
+    note($('error'), 'bad', ''); note($('progress'), 'info', '');
+    var addr;
+    try { addr = parseAddress($('address').value); } catch (e) { show($('result'), false); showError('bad_address'); return; }
+    if (addr.testOnly === true && net === 'mainnet') { net = 'testnet'; applyNet(); }
+    $('check').disabled = true;
+    try {
+      current = await load(addr);
+      render();
+      var url = new URL(location.href);
+      url.searchParams.set('address', rawAddress(addr)); url.searchParams.set('net', net);
+      history.replaceState(null, '', url.toString());
+    } catch (e) {
+      show($('result'), false); showError(e.message);
+    } finally { $('check').disabled = false; }
+  }
+
+  async function refund() {
+    if (!current || busy) return;
+    busy = true; render();
+    var progress = $('progress');
+    note(progress, 'info', tr('sending'));
+    try {
+      await call('sendBoc', { boc: buildEmergencyBoc(current.addr) });
+    } catch (e) {
+      busy = false; render();
+      note(progress, 'bad', tr('sendFailed', { reason: e.detail || e.message }));
+      return;
+    }
+    note(progress, 'info', tr('waiting'));
+    var started = Date.now();
+    while (Date.now() - started < 120000) {
+      await sleep(4000);
+      try {
+        var stack = await getMethod(rawAddress(current.addr), 'get_escrow_data');
+        var d = parseEscrowStack(stack);
+        if (d.state === 4) {
+          current.data = d;
+          busy = false; render();
+          note(progress, 'ok', tr('done'));
+          return;
+        }
+      } catch (e) { /* the network blinked - try again */ }
+    }
+    busy = false; render();
+    note(progress, 'info', tr('timeout'));
+  }
+
+  document.querySelectorAll('[data-lang]').forEach(function (b) {
+    b.addEventListener('click', function () { lang = b.getAttribute('data-lang'); applyLang(); });
+  });
+  document.querySelectorAll('[data-net]').forEach(function (b) {
+    b.addEventListener('click', function () { net = b.getAttribute('data-net'); applyNet(); if (current) check(); });
+  });
+  $('check').addEventListener('click', check);
+  $('address').addEventListener('keydown', function (e) { if (e.key === 'Enter') check(); });
+  $('refund').addEventListener('click', refund);
+
+  applyLang(); applyNet();
+  if (params.get('address')) { $('address').value = params.get('address'); check(); }
+})();
+</script>
+</body>
+</html>
