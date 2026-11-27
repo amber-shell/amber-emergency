@@ -5,6 +5,8 @@ if AmberShell has stopped working. No libraries, no AmberShell servers, no walle
 and sends the external `EmergencyRefund` message via the public toncenter.com. The gas is paid by the contract itself
 (its emergency reserve), and the money can go only to the customer's wallet recorded in the contract.
 
+Live page: **https://emergency.ambershell.org/** (GitHub Pages of this repository, custom domain).
+
 ## Where to host it
 
 The page must live **outside the AmberShell infrastructure**, otherwise it disappears together with it:
@@ -14,7 +16,7 @@ The page must live **outside the AmberShell infrastructure**, otherwise it disap
 - Any static hosting (Cloudflare Pages, Netlify) - as a second copy.
 - The file can also simply be saved and opened in a browser from a computer.
 
-The page URL goes into the frontend variable `NEXT_PUBLIC_LIFELINE_URL` (deal card -> "Terms" -> "Emergency exit").
+The page URL (with a trailing slash) goes into the frontend variable `NEXT_PUBLIC_LIFELINE_URL` (deal card -> "Terms" -> "Emergency exit").
 
 ## URL parameters
 
